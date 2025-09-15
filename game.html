@@ -1,0 +1,97 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title>2D Enemy Movement (JS Canvas)</title>
+  <style>canvas { background:#222; display:block; margin:0 auto; }</style>
+</head>
+<body>
+<canvas id="c" width="800" height="500"></canvas>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+
+const player = { x: 100, y: 250, speed: 200 };
+const enemy = {
+  x: 600, y: 250,
+  speed: 120,
+  patrolA: { x: 600, y: 150 },
+  patrolB: { x: 600, y: 350 },
+  targetPatrol: 0,
+  chaseRadius: 180,
+  state: 'patrol' // 'patrol' or 'chase'
+};
+
+let keys = {};
+window.addEventListener('keydown', e => keys[e.key] = true);
+window.addEventListener('keyup',   e => keys[e.key] = false);
+
+let last = performance.now();
+function update() {
+  const now = performance.now();
+  const dt = (now - last) / 1000;
+  last = now;
+
+
+  let px = 0, py = 0;
+  if (keys['ArrowLeft']) px -= 1;
+  if (keys['ArrowRight']) px += 1;
+  if (keys['ArrowUp']) py -= 1;
+  if (keys['ArrowDown']) py += 1;
+  if (px !== 0 || py !== 0) {
+    const len = Math.hypot(px, py);
+    player.x += (px/len) * player.speed * dt;
+    player.y += (py/len) * player.speed * dt;
+  }
+
+ 
+  const distToPlayer = Math.hypot(player.x - enemy.x, player.y - enemy.y);
+  enemy.state = distToPlayer <= enemy.chaseRadius ? 'chase' : 'patrol';
+
+  if (enemy.state === 'chase') {
+  
+    const dirX = player.x - enemy.x, dirY = player.y - enemy.y;
+    const dist = Math.hypot(dirX, dirY) || 1;
+    const vx = (dirX / dist) * enemy.speed;
+    const vy = (dirY / dist) * enemy.speed;
+  
+    enemy.x += vx * dt;
+    enemy.y += vy * dt;
+  } else {
+   
+    const target = enemy.targetPatrol === 0 ? enemy.patrolA : enemy.patrolB;
+    const dx = target.x - enemy.x, dy = target.y - enemy.y;
+    const d = Math.hypot(dx, dy);
+    if (d < 4) { enemy.targetPatrol ^= 1; } // switch target
+    else {
+      enemy.x += (dx / d) * enemy.speed * dt;
+      enemy.y += (dy / d) * enemy.speed * dt;
+    }
+  }
+
+  draw();
+  requestAnimationFrame(update);
+}
+
+function draw() {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  // draw player
+  ctx.fillStyle = 'deepskyblue';
+  ctx.beginPath(); ctx.arc(player.x, player.y, 12, 0, Math.PI*2); ctx.fill();
+  // draw enemy
+  ctx.fillStyle = 'tomato';
+  ctx.beginPath(); ctx.arc(enemy.x, enemy.y, 14, 0, Math.PI*2); ctx.fill();
+  // draw chase radius
+  ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+  ctx.beginPath(); ctx.arc(enemy.x, enemy.y, enemy.chaseRadius, 0, Math.PI*2); ctx.stroke();
+  // instructions
+  ctx.fillStyle = '#fff';
+  ctx.font = '14px sans-serif';
+  ctx.fillText('Use arrow keys to move player', 10, 20);
+  ctx.fillText('Enemy state: ' + enemy.state, 10, 40);
+}
+
+requestAnimationFrame(update);
+</script>
+</body>
+</html>
